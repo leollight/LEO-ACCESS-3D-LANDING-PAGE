@@ -1,0 +1,6 @@
+{
+  "name": "Leo Access 3D Emblem",
+  "description": "Interactive 3D sculpted rotating emblem and precision cutout studio for Leo Access.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
