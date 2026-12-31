@@ -14,6 +14,9 @@ export interface HeroBrandStageProps {
   theme: 'dark' | 'light';
   mode?: 'full' | 'emblem';
   backFinish?: BackFinishMode;
+  reducedMotion?: boolean;
+  onReady?: () => void;
+  onError?: () => void;
   className?: string;
 }
 
@@ -39,6 +42,9 @@ export function HeroBrandStage({
   theme,
   mode = 'full',
   backFinish = 'double-sided',
+  reducedMotion: reducedMotionProp = false,
+  onReady,
+  onError,
   className = '',
 }: HeroBrandStageProps) {
   const mountRef = useRef<HTMLDivElement | null>(null);
@@ -46,14 +52,20 @@ export function HeroBrandStage({
     theme: 'dark' | 'light';
     mode: 'full' | 'emblem';
     backFinish: BackFinishMode;
+    reducedMotion: boolean;
+    onReady?: () => void;
+    onError?: () => void;
     applyTheme?: (t: 'dark' | 'light') => void;
     applyMode?: (m: 'full' | 'emblem') => void;
     applyBack?: (b: BackFinishMode) => void;
-  }>({ theme, mode, backFinish });
+  }>({ theme, mode, backFinish, reducedMotion: reducedMotionProp, onReady, onError });
 
   stateRef.current.theme = theme;
   stateRef.current.mode = mode;
   stateRef.current.backFinish = backFinish;
+  stateRef.current.reducedMotion = reducedMotionProp;
+  stateRef.current.onReady = onReady;
+  stateRef.current.onError = onError;
 
   useEffect(() => {
     stateRef.current.applyTheme?.(theme);
@@ -72,7 +84,7 @@ export function HeroBrandStage({
     if (!container) return;
 
     const isSoftwareGl = detectSoftwareWebGL();
-    const reducedMotion = window.matchMedia(
+    const systemReducedMotion = window.matchMedia(
       '(prefers-reduced-motion: reduce)'
     ).matches;
 
@@ -80,11 +92,17 @@ export function HeroBrandStage({
     const height = container.clientHeight || 520;
 
     // Transparent WebGLRenderer — floats directly over landing page gradient with zero box border
-    const renderer = new THREE.WebGLRenderer({
-      alpha: true,
-      antialias: !isSoftwareGl,
-      powerPreference: 'high-performance',
-    });
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({
+        alpha: true,
+        antialias: !isSoftwareGl,
+        powerPreference: 'high-performance',
+      });
+    } catch {
+      stateRef.current.onError?.();
+      return;
+    }
     renderer.setClearColor(0x000000, 0);
     renderer.setSize(width, height);
     renderer.setPixelRatio(
@@ -310,6 +328,7 @@ export function HeroBrandStage({
     document.addEventListener('visibilitychange', onVisibility);
 
     let disposed = false;
+    let signaledReady = false;
     let frameId = 0;
     let lastTime = performance.now();
     let elapsed = 0;
@@ -346,6 +365,7 @@ export function HeroBrandStage({
 
       if (inView && pageVisible) {
         elapsed += dt;
+        const reducedMotion = systemReducedMotion || stateRef.current.reducedMotion;
 
         if (!drag.active) {
           drag.targetY += drag.velocityY;
@@ -388,6 +408,10 @@ export function HeroBrandStage({
         }
 
         renderer.render(scene, camera);
+        if (!signaledReady) {
+          signaledReady = true;
+          stateRef.current.onReady?.();
+        }
       }
 
       if (isSoftwareGl) {
@@ -441,7 +465,7 @@ export function HeroBrandStage({
   return (
     <div
       ref={mountRef}
-      className={`relative w-full h-full ${className}`}
+      className={`brand-canvas ${className}`.trim()}
       data-logo-theme={theme}
     />
   );

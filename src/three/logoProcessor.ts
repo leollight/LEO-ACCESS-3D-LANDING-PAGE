@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 export const LOGO_ASSET_URL =
-  '/assets/aistudio/Glossy_Lion_Shield_Logo_Emblem_92992025.png';
+  '/brand/3d/leo-access-source-3d.png';
 
 export interface CutoutAsset {
   width: number;
